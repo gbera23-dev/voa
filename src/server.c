@@ -66,6 +66,7 @@ size_t accumulate_clients(int listening_sock_fd,
             break; 
         }
 
+        fd_set_nonblock(client_fd); 
         init_client_data(&clients[client_fd]);
         init_pollfd_data(pollfds+(*offset), client_fd);
         num_clients++; 
@@ -140,7 +141,7 @@ int32_t write_data(client* clients, int fd) {
     clients[fd].outgoing_offs += bytes_written; 
 
     //if partial write, wait for POLLOUT event and continue writing 
-    if(clients[fd].outgoing_offs < clients[fd].incoming_len) {
+    if(clients[fd].outgoing_offs < clients[fd].outgoing_len) {
         prepare_for_writing(clients, fd); 
         return 0; 
     }

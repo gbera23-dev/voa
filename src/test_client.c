@@ -13,7 +13,7 @@
 #define TEST_LOAD 1000
 
 
-void* run(void* args) {
+void* run() {
    int sock_fd = socket(AF_INET, SOCK_STREAM, 0);
         struct sockaddr_in addr = {};
     addr.sin_family = AF_INET; 
