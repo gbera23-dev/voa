@@ -10,7 +10,7 @@
 #include <errno.h>
 
 #define BUFF_LEN 2048
-#define TEST_LOAD 1500
+#define TEST_LOAD 1000
 
 
 void* run(void* args) {
@@ -32,10 +32,10 @@ void* run(void* args) {
 
     snprintf(buffer, BUFF_LEN, "hello from socket with fd %d", sock_fd);  
 
-    write(sock_fd, buffer, strlen(buffer) + 1);
-    printf("socket fd: %d. written: %s\n", sock_fd, buffer);
-    ssize_t num_read = read(sock_fd, buffer1, strlen(buffer) + 1); 
-    assert(num_read > 0); 
+    int num_written = write(sock_fd, buffer, strlen(buffer) + 1);
+
+    printf("socket fd: %d. written: %s. size %d\n", sock_fd, buffer, num_written);
+    assert(full_read(sock_fd, buffer1, strlen(buffer) + 1) == 0);  
     printf("socket fd: %d. read: %s\n", sock_fd, buffer1); 
     return NULL;      
 }

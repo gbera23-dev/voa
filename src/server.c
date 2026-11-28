@@ -13,7 +13,7 @@
 #include <string.h> 
 //for now, it is limited 
 #define MAX_CLIENTS 2048
-#define MAX_MESSAGE_SIZE 1024
+#define MAX_MESSAGE_SIZE 100000
 #define SERVER_TIMEOUT 45000
 
 typedef struct {
@@ -25,6 +25,7 @@ typedef struct {
   int incoming_len; 
   uint8_t* outgoing; 
   int outgoing_len; 
+  int outgoing_offs; //protection in case of partial writes 
 } client; 
 
 
@@ -34,15 +35,12 @@ void fd_set_nonblock(int fd) {
     fcntl(fd, F_SETFL, flags); 
 }
 
-int32_t serve_client(int fd){
-    return 0;
-}
-
 void init_client_data(client* c) {
     c->incoming = malloc(MAX_MESSAGE_SIZE); 
     c->incoming_len = 0;
     c->outgoing = malloc(MAX_MESSAGE_SIZE);
     c->outgoing_len = 0; 
+    c->outgoing_offs = 0; 
     c->want_close = false; 
     c->want_read = true; 
     c->want_write = false;  
@@ -107,7 +105,7 @@ int32_t read_data(client* clients, int fd) {
     }
 
     if(bytes_read < 0) {
-        if(errno != EINTR) {
+        if(errno != EINTR && errno != EAGAIN) {
             clients[fd].want_close = true; 
         }
         return -1; 
@@ -122,27 +120,35 @@ int32_t read_data(client* clients, int fd) {
 int32_t write_data(client* clients, int fd) {
     //this looks redundant, but when we add protocol, we will 
     //see the reason 
-    void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
-    
-    assert(res); 
-
-    clients[fd].outgoing_len += clients[fd].incoming_len; 
-    clients[fd].incoming_len = 0; 
+    if(clients[fd].incoming_len > 0) {
+        void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
+        assert(res); 
+        clients[fd].outgoing_len += clients[fd].incoming_len; 
+        clients[fd].incoming_len = 0; 
+    }
 
     //write it directly for now
-    int bytes_written = write(fd, clients[fd].outgoing, clients[fd].outgoing_len);
+    int bytes_written = write(fd, clients[fd].outgoing + clients[fd].outgoing_offs, clients[fd].outgoing_len - clients[fd].outgoing_offs);
    
     if (bytes_written < 0) {
-        if (errno != EINTR) {
+        if (errno != EINTR && errno != EAGAIN) {
             clients[fd].want_close = true; 
         }
         return -1; 
     }
 
-    clients[fd].outgoing_len -= bytes_written; 
+    clients[fd].outgoing_offs += bytes_written; 
 
-    //assuming full write happens for now 
-    assert(!clients[fd].outgoing_len);
+    //if partial write, wait for POLLOUT event and continue writing 
+    if(clients[fd].outgoing_offs < clients[fd].incoming_len) {
+        prepare_for_writing(clients, fd); 
+        return 0; 
+    }
+
+    if(clients[fd].outgoing_offs == clients[fd].outgoing_len) {
+        clients[fd].outgoing_offs = 0; 
+        clients[fd].outgoing_len = 0;  
+    } 
 
     prepare_for_reading(clients, fd); 
     return 0; 
@@ -187,6 +193,7 @@ int32_t satisfy_client_needs(struct pollfd* pollfds, int* offset, client* client
             clients[fd].outgoing = 0; 
             clients[fd].outgoing_len = 0; 
             clients[fd].incoming_len = 0; 
+            clients[fd].outgoing_offs = 0; 
             clients[fd].want_close = clients[fd].want_read = clients[fd].want_write = 0;
             pollfds[i] = pollfds[(*offset) - 1];
             (*offset)--; i--; 
