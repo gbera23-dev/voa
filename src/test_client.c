@@ -6,9 +6,11 @@
 #include<unistd.h> 
 #include "utils.h"
 #include <pthread.h> 
+#include <assert.h> 
+#include <errno.h>
 
 #define BUFF_LEN 2048
-#define TEST_LOAD 1000
+#define TEST_LOAD 1500
 
 
 void* run(void* args) {
@@ -21,16 +23,20 @@ void* run(void* args) {
     int rv = connect(sock_fd, (const struct sockaddr*)&addr, sizeof(addr));
 
     if(rv < 0) {
-        printf("client: connection refused\n"); 
+        printf("client: connection refused. errno %d\n", errno); 
         exit(-1); 
     }
 
     char buffer[BUFF_LEN]; 
+    char buffer1[BUFF_LEN]; 
 
     snprintf(buffer, BUFF_LEN, "hello from socket with fd %d", sock_fd);  
 
     write(sock_fd, buffer, strlen(buffer) + 1);
-    printf("write complete! socket fd: %d\n", sock_fd);
+    printf("socket fd: %d. written: %s\n", sock_fd, buffer);
+    ssize_t num_read = read(sock_fd, buffer1, strlen(buffer) + 1); 
+    assert(num_read > 0); 
+    printf("socket fd: %d. read: %s\n", sock_fd, buffer1); 
     return NULL;      
 }
 
