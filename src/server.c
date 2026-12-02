@@ -241,7 +241,22 @@ void accept_requests(int listening_sock_fd) {
     }
 }
 
+
+void display_logo() {
+    printf("         /////////////////////////////////////////////////////\n");
+    printf("        // //////////// ////////       ///////////// ////////\n");
+    printf("       /// ////////// /////// ///////// //////////   ///////\n");
+    printf("      //// //////// ///////  /////////  ////////     //////\n");  
+    printf("     ///// ////// ////////  /////////  ///////////////////\n");
+    printf("    ////// //// /////////  /////////  //////         ////\n");  	
+    printf("   /////// / //////////// ///////// //////           ///\n");      
+    printf("  //////// ///////////////       ///////             //\n");
+    printf(" /////////////////////////////////////////////////////\n");
+    printf("-----------------------------------------------------\n");
+}
+
 int main() {
+    display_logo();
     // create raw socket  
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     fd_set_nonblock(fd); // make listening socket non - blocking
@@ -266,6 +281,6 @@ int main() {
     }
     dprintf("starting listening for requests\n");
     accept_requests(fd); 
-
+    printf("goodbye!\n");
     return 0; 
 }
