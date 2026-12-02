@@ -11,23 +11,7 @@
 #include "utils.h" 
 #include <assert.h> 
 #include <string.h> 
-//for now, it is limited 
-#define MAX_CLIENTS 2048
-#define MAX_MESSAGE_SIZE 100000
-#define SERVER_TIMEOUT 45000
-
-typedef struct {
-  bool want_read; 
-  bool want_write; 
-  bool want_close; 
-  
-  uint8_t* incoming; 
-  int incoming_len; 
-  uint8_t* outgoing; 
-  int outgoing_len; 
-  int outgoing_offs; 
-} client; 
-
+#include "protocols/protocol.h"
 
 void fd_set_nonblock(int fd) {
     int flags = fcntl(fd, F_GETFL, 0); 
@@ -86,16 +70,7 @@ int wait_for_clients(struct pollfd* pollfds, int* offset) {
         } 
         return num_ready;
     }  
-}
 
-void prepare_for_writing(client* clients, int fd) {
-    clients[fd].want_read = 0; 
-    clients[fd].want_write = 1;  
-}
-
-void prepare_for_reading(client* clients, int fd) {
-    clients[fd].want_read = 1; 
-    clients[fd].want_write = 0; 
 }
 
 int32_t read_data(client* clients, int fd) {
@@ -113,35 +88,22 @@ int32_t read_data(client* clients, int fd) {
     } 
 
     clients[fd].incoming_len += bytes_read; 
-    //Assume single read was enough for now 
+
     prepare_for_writing(clients, fd);   
     return 0; 
 }
 
-int32_t write_data(client* clients, int fd) {
-    //this looks redundant, but when we add protocol, we will 
-    //see the reason 
-    if(clients[fd].incoming_len > 0) {
-        dprintf("incoming buffer: %s\n", clients[fd].incoming);
-        void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
-        assert(res); 
-        clients[fd].outgoing_len += clients[fd].incoming_len; 
-        clients[fd].incoming_len = 0; 
-    }
-
-    //write it directly for now
+int32_t try_write(client* clients,int fd) {
     int bytes_written = write(fd, clients[fd].outgoing + clients[fd].outgoing_offs, clients[fd].outgoing_len - clients[fd].outgoing_offs);
    
     if (bytes_written < 0) {
-        if (errno != EINTR && errno != EAGAIN) {
-            clients[fd].want_close = true; 
-        }
+
         return -1; 
     }
 
     clients[fd].outgoing_offs += bytes_written; 
 
-    //if partial write, wait for POLLOUT event and continue writing 
+
     if(clients[fd].outgoing_offs < clients[fd].outgoing_len) {
         prepare_for_writing(clients, fd); 
         return 0; 
@@ -151,6 +113,38 @@ int32_t write_data(client* clients, int fd) {
         clients[fd].outgoing_offs = 0; 
         clients[fd].outgoing_len = 0;  
     } 
+    return 0;     
+}
+
+
+int32_t write_data(client* clients, int fd) {
+
+    if(clients[fd].incoming_len > 0) {
+
+        parse_status stat = try_parsing(clients, fd); 
+
+        switch(stat) {
+            case SUCCESS : 
+                dprintf("message parsed successfully\n"); 
+                break; 
+            case FAIL : 
+                dprintf("could not parse message\n"); 
+                //server will not tolerate such behavior 
+                clients[fd].want_close = true; 
+                return 0;  
+            case EXTEND: 
+                dprintf("not full message, data extension required\n"); 
+                prepare_for_reading(clients, fd); 
+                return 0; 
+            default: 
+                die("unexpected behavior"); 
+                break; 
+        }
+    }
+
+    if(try_write(clients, fd) < 0 && errno != EINTR && errno != EAGAIN) {
+        clients[fd].want_close = true; 
+    }
 
     prepare_for_reading(clients, fd); 
     return 0; 
@@ -181,7 +175,7 @@ int32_t work_on_requests(struct pollfd* pollfds, int* offset, client* clients) {
     return 0; 
 }
 
-int32_t satisfy_client_needs(struct pollfd* pollfds, int* offset, client* clients) {
+int32_t prepare_client_sockets(struct pollfd* pollfds, int* offset, client* clients) {
     for(int i = 1; i < (*offset); i++) {
         int fd = pollfds[i].fd; 
         client cl = clients[fd];  
@@ -238,10 +232,9 @@ void accept_requests(int listening_sock_fd) {
         //read data from ready sockets 
         work_on_requests(pollfds, &offset, clients);
 
-        satisfy_client_needs(pollfds, &offset, clients); 
+        prepare_client_sockets(pollfds, &offset, clients); 
     }
 }
-
 
 void display_logo() {
     printf("         /////////////////////////////////////////////////////\n");

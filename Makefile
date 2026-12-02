@@ -8,11 +8,11 @@ all: server client
 
 # Compiling server
 server:
-	$(CC) $(CFLAGS) src/server.c src/utils.c -o out/server
+	$(CC) $(CFLAGS) src/server.c src/utils.c src/protocols/impl/lenmsgproto.c -o out/server
 
 # Compiling client
 client:
-	$(CC) $(CFLAGS) src/test_client.c src/utils.c -o out/test_client
+	$(CC) $(CFLAGS) test/test_client.c src/utils.c -o out/test_client
 
 clean:
 	rm -rf out/*
