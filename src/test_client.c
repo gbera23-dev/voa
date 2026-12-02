@@ -3,7 +3,7 @@
 #include <netinet/in.h> 
 #include <stdlib.h>
 #include <string.h>  
-#include<unistd.h> 
+#include <unistd.h> 
 #include "utils.h"
 #include <pthread.h> 
 #include <assert.h> 
@@ -23,7 +23,7 @@ void* run() {
     int rv = connect(sock_fd, (const struct sockaddr*)&addr, sizeof(addr));
 
     if(rv < 0) {
-        printf("client: connection refused. errno %d\n", errno); 
+        dprintf("client: connection refused. errno %d\n", errno); 
         exit(-1); 
     }
 
@@ -34,9 +34,9 @@ void* run() {
 
     int num_written = write(sock_fd, buffer, strlen(buffer) + 1);
 
-    printf("socket fd: %d. written: %s. size %d\n", sock_fd, buffer, num_written);
+    dprintf("socket fd: %d. written: %s. size %d\n", sock_fd, buffer, num_written);
     assert(full_read(sock_fd, buffer1, strlen(buffer) + 1) == 0);  
-    printf("socket fd: %d. read: %s\n", sock_fd, buffer1); 
+    dprintf("socket fd: %d. read: %s\n", sock_fd, buffer1); 
     return NULL;      
 }
 

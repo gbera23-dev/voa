@@ -6,9 +6,24 @@
 #include <string.h>
 #include "utils.h" 
 #include <errno.h> 
+#include <stdarg.h>
+
+// for debugging purposes 
+int debug_on = 1; 
+
+void dprintf(const char* format, ...) {
+    va_list args; 
+    if (debug_on) {
+        printf("voa[DEBUG] ");
+
+        va_start(args, format); 
+        vprintf(format, args);
+        va_end(args); 
+    }
+}
 
 void die(char* str) {
-    printf("voa: error %s\n", str); 
+    dprintf("error %s\n", str); 
     exit(-1); 
 }
 

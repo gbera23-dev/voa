@@ -25,7 +25,7 @@ typedef struct {
   int incoming_len; 
   uint8_t* outgoing; 
   int outgoing_len; 
-  int outgoing_offs; //protection in case of partial writes 
+  int outgoing_offs; 
 } client; 
 
 
@@ -186,7 +186,7 @@ int32_t satisfy_client_needs(struct pollfd* pollfds, int* offset, client* client
         client cl = clients[fd];  
 
         if(cl.want_close) {
-            printf("voa: clean up of socket fd %d initiated\n", fd);        
+            dprintf("clean up of socket fd %d initiated\n", fd);        
             close(fd); 
             free(clients[fd].incoming); 
             free(clients[fd].outgoing); 
@@ -200,12 +200,12 @@ int32_t satisfy_client_needs(struct pollfd* pollfds, int* offset, client* client
             (*offset)--; i--; 
         } 
         else if(cl.want_read) {
-            printf("voa: setting up events for reading. socket fd %d\n", fd);
+            dprintf("setting up events for reading. socket fd %d\n", fd);
             pollfds[i].revents = 0; 
             pollfds[i].events = POLLIN; 
         }
         else {
-            printf("voa: setting up events for writing. socket fd %d\n", fd); 
+            dprintf("setting up events for writing. socket fd %d\n", fd); 
             pollfds[i].revents = 0; 
             pollfds[i].events = POLLOUT; 
         }
@@ -224,7 +224,7 @@ void accept_requests(int listening_sock_fd) {
     pollfds[0].revents = 0; 
 
     while(true) {
-        printf("voa: waiting for clients...\n"); 
+        dprintf("waiting for clients...\n"); 
 
         int num_ready = wait_for_clients(pollfds, &offset);
         
@@ -264,7 +264,7 @@ int main() {
     if (rv) {
         die("listen()");
     }
-    printf("voa: starting listening for requests\n");
+    dprintf("starting listening for requests\n");
     accept_requests(fd); 
 
     return 0; 
