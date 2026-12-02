@@ -20,7 +20,7 @@ typedef struct {
   bool want_read; 
   bool want_write; 
   bool want_close; 
-
+  
   uint8_t* incoming; 
   int incoming_len; 
   uint8_t* outgoing; 
@@ -122,6 +122,7 @@ int32_t write_data(client* clients, int fd) {
     //this looks redundant, but when we add protocol, we will 
     //see the reason 
     if(clients[fd].incoming_len > 0) {
+        dprintf("incoming buffer: %s\n", clients[fd].incoming);
         void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
         assert(res); 
         clients[fd].outgoing_len += clients[fd].incoming_len; 
