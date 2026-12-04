@@ -20,6 +20,6 @@ parse_status try_parsing(client* clients, int fd) {
     void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
     assert(res); 
     clients[fd].outgoing_len += clients[fd].incoming_len; 
-    clients[fd].incoming_len = 0; 
+    clients[fd].incoming_offs += clients[fd].incoming_len;
     return SUCCESS; 
 }

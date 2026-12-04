@@ -9,7 +9,7 @@
 #include <stdarg.h>
 
 // for debugging purposes 
-int debug_on = 1; 
+int debug_on = 0; 
 
 void dprintf(const char* format, ...) {
     va_list args; 
@@ -29,7 +29,7 @@ void die(char* str) {
 
 int32_t full_read(int fd, char* buffer, size_t n) {
     while(n > 0) {
-        int32_t num_read = read(fd, buffer, n);
+        int64_t num_read = read(fd, buffer, n);
         if(num_read <= 0) {
             if(errno == EINTR) {
                 continue; 
@@ -44,7 +44,7 @@ int32_t full_read(int fd, char* buffer, size_t n) {
 
 int32_t full_write(int fd, char* buffer, size_t n) {
     while(n > 0) {
-        int32_t num_written = write(fd, buffer, n); 
+        int64_t num_written = write(fd, buffer, n); 
         if(num_written <= 0) {
             if(errno == EINTR) {
                 continue; 

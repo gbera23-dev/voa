@@ -16,14 +16,14 @@
 
 parse_status try_parsing(client* clients, int fd) {
 
-    uint32_t incoming_len = clients[fd].incoming_len;
-    if (incoming_len < sizeof(int)) {
+    uint32_t leftover_len = clients[fd].incoming_len - clients[fd].incoming_offs;
+    if (leftover_len < sizeof(int)) {
         return EXTEND; 
     }
 
     uint32_t msg_len; 
 
-    if(memcpy(&msg_len, clients[fd].incoming, sizeof(int)) == 0) {
+    if(memcpy(&msg_len, clients[fd].incoming + clients[fd].incoming_offs, sizeof(int)) == 0) {
         return FAIL; 
     } 
 
@@ -31,18 +31,14 @@ parse_status try_parsing(client* clients, int fd) {
         return FAIL; 
     }
 
-    if((incoming_len-sizeof(int)) < msg_len) {
+    if((leftover_len-sizeof(int)) < msg_len) {
         return EXTEND; 
     } 
-
-    if((incoming_len-sizeof(int)) > msg_len) {
-        return FAIL; 
-    }
 
     // message is as expected, for now, answer with hardcoded string 
     char msg[BUFF_LEN]; 
 
-    memmove(msg, clients[fd].incoming + sizeof(int), msg_len); 
+    memmove(msg, clients[fd].incoming + clients[fd].incoming_offs + sizeof(int), msg_len); 
     
     char ans[sizeof(int) + MSG_LEN];
     int len = MSG_LEN; 
@@ -50,10 +46,14 @@ parse_status try_parsing(client* clients, int fd) {
 
     memcpy(ans + sizeof(int), "hello", len);  
 
-    void* res = memmove(clients[fd].outgoing, ans, len + sizeof(int));
+    void* res = memmove(clients[fd].outgoing + clients[fd].outgoing_len, ans, len + sizeof(int));
+    
     assert(res); 
+    
     clients[fd].outgoing_len += len + sizeof(int); 
-    clients[fd].incoming_len = 0; 
+
+    clients[fd].incoming_offs += msg_len + sizeof(int); 
+
     dprintf("Results are len %d and message \"%s\"\n", msg_len, msg);
     return SUCCESS;     
 }

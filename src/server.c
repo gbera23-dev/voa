@@ -20,9 +20,10 @@ void fd_set_nonblock(int fd) {
 }
 
 void init_client_data(client* c) {
-    c->incoming = malloc(MAX_MESSAGE_SIZE); 
+    c->incoming = malloc(DEFAULT_MSG_SIZE); 
     c->incoming_len = 0;
-    c->outgoing = malloc(MAX_MESSAGE_SIZE);
+    c->incoming_offs = 0; 
+    c->outgoing = malloc(DEFAULT_MSG_SIZE);
     c->outgoing_len = 0; 
     c->outgoing_offs = 0; 
     c->want_close = false; 
@@ -74,7 +75,18 @@ int wait_for_clients(struct pollfd* pollfds, int* offset) {
 }
 
 int32_t read_data(client* clients, int fd) {
-    int bytes_read = read(fd, clients[fd].incoming + clients[fd].incoming_len, MAX_MESSAGE_SIZE); 
+
+    char buffer[DEFAULT_MSG_SIZE];
+
+    int bytes_read = read(fd, buffer, DEFAULT_MSG_SIZE); 
+
+    // Before we implement reallocation of dynamic arrays for big messages 
+    if((bytes_read + clients[fd].incoming_len) >= DEFAULT_MSG_SIZE) {
+        die("cannot work on that big of a message yet");
+    }
+
+    memmove(clients[fd].incoming + clients[fd].incoming_len, buffer, bytes_read);
+
     if(bytes_read == 0) {
         clients[fd].want_close = true; 
         return -1; 
@@ -97,7 +109,6 @@ int32_t try_write(client* clients,int fd) {
     int bytes_written = write(fd, clients[fd].outgoing + clients[fd].outgoing_offs, clients[fd].outgoing_len - clients[fd].outgoing_offs);
    
     if (bytes_written < 0) {
-
         return -1; 
     }
 
@@ -118,8 +129,8 @@ int32_t try_write(client* clients,int fd) {
 
 
 int32_t write_data(client* clients, int fd) {
-
-    if(clients[fd].incoming_len > 0) {
+    //we may have multiple messages present in the single request(batch requests)
+    while(clients[fd].incoming_offs < clients[fd].incoming_len) {
 
         parse_status stat = try_parsing(clients, fd); 
 
@@ -189,7 +200,8 @@ int32_t prepare_client_sockets(struct pollfd* pollfds, int* offset, client* clie
             clients[fd].outgoing = 0; 
             clients[fd].outgoing_len = 0; 
             clients[fd].incoming_len = 0; 
-            clients[fd].outgoing_offs = 0; 
+            clients[fd].outgoing_offs = 0;
+            clients[fd].incoming_offs = 0;  
             clients[fd].want_close = clients[fd].want_read = clients[fd].want_write = 0;
             pollfds[i] = pollfds[(*offset) - 1];
             (*offset)--; i--; 
@@ -223,7 +235,6 @@ void accept_requests(int listening_sock_fd) {
 
         int num_ready = wait_for_clients(pollfds, &offset);
         
-        // for now, this is enough 
         assert(num_ready >= 0);
 
         accumulate_clients(listening_sock_fd,

@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 #include <stdbool.h> 
-//for now, it is limited 
+//for now, it is here(will be moved onto separate file later)
 #define MAX_CLIENTS 2048
-#define MAX_MESSAGE_SIZE 100000
+#define DEFAULT_MSG_SIZE 16 << 10
 #define SERVER_TIMEOUT 45000
 
 
@@ -24,10 +24,11 @@ typedef struct {
   bool want_close; 
 
   uint8_t* incoming; 
-  int incoming_len; 
+  size_t incoming_len; 
+  size_t incoming_offs; // Batch requests require this addition  
   uint8_t* outgoing; 
-  int outgoing_len; 
-  int outgoing_offs; 
+  size_t outgoing_len; 
+  size_t outgoing_offs; 
 } client; 
 
 /*
