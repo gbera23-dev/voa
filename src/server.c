@@ -12,6 +12,7 @@
 #include <assert.h> 
 #include <string.h> 
 #include "protocols/protocol.h"
+#include "config/config.h"
 
 void fd_set_nonblock(int fd) {
     int flags = fcntl(fd, F_GETFL, 0); 

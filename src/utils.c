@@ -7,13 +7,11 @@
 #include "utils.h" 
 #include <errno.h> 
 #include <stdarg.h>
-
-// for debugging purposes 
-int debug_on = 0; 
+#include "config/config.h"
 
 void dprintf(const char* format, ...) {
     va_list args; 
-    if (debug_on) {
+    if (DEBUG_ON) {
         printf("voa[DEBUG] ");
 
         va_start(args, format); 
