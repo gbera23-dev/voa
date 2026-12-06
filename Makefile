@@ -8,7 +8,7 @@ all: server client
 
 # Compiling server
 server:
-	$(CC) $(CFLAGS) src/server.c src/utils.c src/protocols/impl/lenmsgproto.c -o out/server
+	$(CC) $(CFLAGS) src/server.c src/utils.c src/protocols/impl/lenmsgproto.c src/serializers/impl/kvserializer.c -o out/server
 
 # Compiling client
 client:

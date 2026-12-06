@@ -27,10 +27,10 @@ parse_status try_parsing(client* clients, int fd, char* msg, size_t* len) {
     return SUCCESS; 
 }
 
-void handle_response(client* clients, int fd, char* msg, size_t msg_len) {
+void handle_response(client* clients, int fd, char* msg, size_t out_msg_len, size_t inc_msg_len) {
     
-    void* res = memmove(clients[fd].outgoing, msg, msg_len);
+    void* res = memmove(clients[fd].outgoing, msg, out_msg_len);
 
-    clients[fd].outgoing_len += msg_len; 
-    clients[fd].incoming_offs += msg_len;    
+    clients[fd].outgoing_len += out_msg_len; 
+    clients[fd].incoming_offs += inc_msg_len;    
 }

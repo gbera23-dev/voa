@@ -3,7 +3,6 @@
 #include <netinet/in.h> 
 #include <unistd.h>
 #include <stdlib.h> 
-#include "utils.h"
 #include <fcntl.h> 
 #include <errno.h> 
 #include <stdbool.h>
@@ -13,7 +12,8 @@
 #include <string.h> 
 #include "protocols/protocol.h"
 #include "config/config.h"
-#include "serializer.h"
+#include "serializers/serializer.h"
+#include "serializers/impl/kvserializer_defs.h"
 
 void fd_set_nonblock(int fd) {
     int flags = fcntl(fd, F_GETFL, 0); 
@@ -130,20 +130,41 @@ int32_t try_write(client* clients,int fd) {
 }
 
 
-void* do_request(void* request) {
-    return NULL; 
+int32_t do_request(KVrequest* request, KVresponse* response) {
+    //let it be dummy for now 
+    dprintf("request num_elems: %d. commands are:\n", request->num_elems);
+    for(size_t i = 0; i < request->num_elems; i++) {
+        dprintf("%s\n", request->commands[i]);
+    }
+
+    response->status = 1; 
+    response->data_len = 5;
+    memmove(response->data, "hello", response->data_len); 
+    return 0; 
 }
 
-void handle_success(client* clients, int fd, char* msg) {
-    void* request = deserialize(msg);
+void handle_success(client* clients, int fd, char* msg, int incoming_msg_len) {
+
+    KVrequest request; 
+    char data[DEFAULT_MSG_SIZE];
+    KVresponse response; 
+    response.data = data; 
+
+    assert(deserialize(msg, &request) == 0); 
     
-    void* response = do_request(request); 
+    do_request(&request, &response); 
    
     size_t num_bytes = 0; 
+    char msg_bytes[DEFAULT_MSG_SIZE];
    
-    char* msg_bytes = serialize(response, &num_bytes);  
+    assert(serialize(&response, msg_bytes, &num_bytes) == 0);   
 
-    handle_response(clients, fd, msg_bytes, num_bytes);    
+    handle_response(clients, fd, msg_bytes, num_bytes, incoming_msg_len);   
+
+    for(size_t i = 0; i < request.num_elems; i++) {
+        free(request.commands[i]); 
+    }
+    free(request.commands);
 }
 
 int32_t write_data(client* clients, int fd) {
@@ -158,7 +179,7 @@ int32_t write_data(client* clients, int fd) {
         switch(stat) {
             case SUCCESS : 
                 dprintf("message parsed successfully. len is %ld\n", len); 
-                handle_success(clients, fd, msg);
+                handle_success(clients, fd, msg, len);
                 break; 
             case FAIL : 
                 dprintf("could not parse message\n"); 

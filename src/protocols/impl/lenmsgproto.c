@@ -46,24 +46,22 @@ parse_status try_parsing(client* clients, int fd, char* msg, size_t* len) {
 }
 
 
-void handle_response(client* clients, int fd, char* msg, size_t msg_len) {
+void handle_response(client* clients, int fd, char* msg, size_t out_msg_len, size_t inc_msg_len) {
     
-    int len = msg_len; 
+    char ans[sizeof(int) + out_msg_len];
 
-    char ans[sizeof(int) + len];
+    memmove(ans, &out_msg_len, sizeof(int)); 
 
-    memmove(ans, &len, sizeof(int)); 
+    memmove(ans + sizeof(int), msg, out_msg_len);  
 
-    memcpy(ans + sizeof(int), msg, len);  
-
-    void* res = memmove(clients[fd].outgoing + clients[fd].outgoing_len, ans, len + sizeof(int));
+    void* res = memmove(clients[fd].outgoing + clients[fd].outgoing_len, ans, out_msg_len + sizeof(int));
     
     assert(res); 
     
-    clients[fd].outgoing_len += len + sizeof(int); 
+    clients[fd].outgoing_len += out_msg_len + sizeof(int); 
 
-    clients[fd].incoming_offs += len + sizeof(int); 
+    clients[fd].incoming_offs += inc_msg_len + sizeof(int); 
 
-    dprintf("Results are len %d and message \"%s\"\n", len, msg);
+    dprintf("Results are len %d and message \"%s\"\n", out_msg_len, msg);
 }
 
