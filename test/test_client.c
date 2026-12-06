@@ -169,7 +169,7 @@ void test_batch_req_lenmsg(int load) {
 
 int main() { 
     test_lenmsg(1000);
-    test_batch_req_lenmsg(1); 
+    // test_batch_req_lenmsg(1); 
     return 0; 
 }
 

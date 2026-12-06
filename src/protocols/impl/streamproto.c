@@ -15,11 +15,22 @@
     Whatever comes with a single successful read is written out to the client.
 */
 
-parse_status try_parsing(client* clients, int fd) {
+parse_status try_parsing(client* clients, int fd, char* msg, size_t* len) {
     dprintf("incoming buffer: %s\n", clients[fd].incoming);
-    void* res = memmove(clients[fd].outgoing, clients[fd].incoming, clients[fd].incoming_len);
-    assert(res); 
-    clients[fd].outgoing_len += clients[fd].incoming_len; 
-    clients[fd].incoming_offs += clients[fd].incoming_len;
+    if(msg) {
+        memmove(msg, clients[fd].incoming, clients[fd].incoming_len);
+    }
+
+    if(len) {
+        *len = clients[fd].incoming_len; 
+    }
     return SUCCESS; 
+}
+
+void handle_response(client* clients, int fd, char* msg, size_t msg_len) {
+    
+    void* res = memmove(clients[fd].outgoing, msg, msg_len);
+
+    clients[fd].outgoing_len += msg_len; 
+    clients[fd].incoming_offs += msg_len;    
 }

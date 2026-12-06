@@ -13,6 +13,7 @@
 #include <string.h> 
 #include "protocols/protocol.h"
 #include "config/config.h"
+#include "serializer.h"
 
 void fd_set_nonblock(int fd) {
     int flags = fcntl(fd, F_GETFL, 0); 
@@ -129,15 +130,35 @@ int32_t try_write(client* clients,int fd) {
 }
 
 
+void* do_request(void* request) {
+    return NULL; 
+}
+
+void handle_success(client* clients, int fd, char* msg) {
+    void* request = deserialize(msg);
+    
+    void* response = do_request(request); 
+   
+    size_t num_bytes = 0; 
+   
+    char* msg_bytes = serialize(response, &num_bytes);  
+
+    handle_response(clients, fd, msg_bytes, num_bytes);    
+}
+
 int32_t write_data(client* clients, int fd) {
     //we may have multiple messages present in the single request(batch requests)
     while(clients[fd].incoming_offs < clients[fd].incoming_len) {
 
-        parse_status stat = try_parsing(clients, fd); 
+        char msg[DEFAULT_MSG_SIZE];
+        size_t len = 0; 
+
+        parse_status stat = try_parsing(clients, fd, msg, &len); 
 
         switch(stat) {
             case SUCCESS : 
-                dprintf("message parsed successfully\n"); 
+                dprintf("message parsed successfully. len is %ld\n", len); 
+                handle_success(clients, fd, msg);
                 break; 
             case FAIL : 
                 dprintf("could not parse message\n"); 

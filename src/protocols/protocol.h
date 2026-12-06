@@ -7,7 +7,6 @@
 #include <stdbool.h> 
 
 
-
 typedef enum { 
   SUCCESS, 
   FAIL, 
@@ -36,8 +35,16 @@ If message was parsed successfully, returns SUCCESS
 If message requires more data to be read, returns EXTEND 
 
 If message is unparsable, returns FAIL 
+
+Third and fourth parameter are optional parameters, if they are not null, 
+parser writes appropriate data into them(message and message length) 
 */
-parse_status try_parsing(client* clients, int fd);
+parse_status try_parsing(client* clients, int fd, char* msg, size_t* msg_len);
+
+/*
+Used to wrap a message into what protocol expects and put it into outgoing buffer 
+*/
+void handle_response(client* clients, int fd, char* msg, size_t msg_len); 
 
 static inline void prepare_for_writing(client* clients, int fd) {
     clients[fd].want_read = 0; 
